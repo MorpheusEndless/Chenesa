@@ -1,142 +1,263 @@
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
 const SERVICE_CARDS = [
   {
-    id: 1,
+    id: "offer-1",
     name: "Dr SM Chirisa",
     location: "Harare",
     status: "open",
     estate: "Greendale, Parkhood Estate",
     pay: "$500",
-    type: "One Time",
+    jobType: "Baby Sitting",
+    cadence: "One Time",
     date: "01 Dec",
-    action: "Apply",
-    actionStyle: "bg-[#0B6E3F] text-white hover:bg-[#095A33]",
   },
   {
-    id: 2,
+    id: "offer-2",
     name: "Daniel Elephant",
     location: "Harare",
     status: "closed",
     estate: "Goromonzi, Goromonzi Estate",
     pay: "$200",
-    type: "Permanent",
+    jobType: "Indoor Cleaning",
+    cadence: "Permanent",
     date: "",
-    action: "Closed",
-    actionStyle: "bg-brand-primary text-white",
   },
   {
-    id: 3,
-    name: "Mrs Nanc...",
+    id: "offer-3",
+    name: "Mrs Nance",
     location: "Harare",
     status: "open",
-    estate: "Gunhill, Make th...",
+    estate: "Gunhill, Makepe Estate",
     pay: "$140",
-    type: "One Time",
+    jobType: "Laundry & Ironing",
+    cadence: "One Time",
     date: "",
-    action: "Apply",
-    actionStyle: "bg-[#0B6E3F] text-white hover:bg-[#095A33]",
   },
 ];
 
 const UPCOMING_BOOKINGS = [
-  { id: 1, name: "Dr SM Chirisa", location: "Harare", date: "01 Dec", estate: "Greendale, Parkhood Estate", service: "Baby Sitting", time: "12:30pm" },
-  { id: 2, name: "Dr SM Chirisa", location: "Harare", date: "01 Dec", estate: "Greendale, Parkhood Estate", service: "Baby Sitting", time: "12:30pm" },
-  { id: 3, name: "Dr SM Chirisa", location: "Harare", date: "01 Dec", estate: "Greendale, Parkhood Estate", service: "Baby Sitting", time: "12:30pm" },
+  { id: "up-1", name: "Dr SM Chirisa", verified: true, rating: "4.1", jobs: 128, price: "$100", type: "Baby Sitting", cadence: "One Time" },
+  { id: "up-2", name: "Dr SM Chirisa", verified: true, rating: "4.1", jobs: 128, price: "$100", type: "Baby Sitting", cadence: "One Time" },
+  { id: "up-3", name: "Dr SM Chirisa", verified: true, rating: "4.1", jobs: 128, price: "$100", type: "Baby Sitting", cadence: "One Time" },
 ];
 
 const PAST_BOOKINGS = [
-  { id: 1, name: "Dr SM Chirisa", location: "Harare", date: "01 Dec", estate: "Greendale, Parkhood Estate", service: "Baby Sitting", time: "12:30pm" },
+  { id: "past-1", name: "Dr SM Chirisa", verified: true, rating: "4.1", jobs: 128, price: "$100", type: "Baby Sitting", cadence: "One Time" },
 ];
 
-function ServiceOfferCard({ offer }) {
+/** Verified badge — TikTok-style scalloped seal: cyan #20D5EC → #25F4EE + white tick */
+function VerifiedBadge() {
+  const rawId = useId();
+  const gradId = `verified-grad-${rawId.replace(/[^a-zA-Z0-9]/g, "")}`;
+
   return (
-    <div className="flex w-80 shrink-0 flex-col rounded-2xl border border-brand-primary/15 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="h-12 w-12 shrink-0 rounded-full bg-gradient-to-br from-brand-primary/30 to-brand-secondary/40" />
-          <div>
-            <h3 className="body-sm font-semibold text-brand-primary">{offer.name}</h3>
+    <span title="Verified" aria-label="Verified" className="inline-flex shrink-0">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#25F4EE" />
+            <stop offset="55%" stopColor="#20D5EC" />
+            <stop offset="100%" stopColor="#15B8D4" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M12 2.2l2.2 1.9 2.9-.3 1.2 2.7 2.7 1.2-.3 2.9 1.9 2.2-1.9 2.2.3 2.9-2.7 1.2-1.2 2.7-2.9-.3-2.2 1.9-2.2-1.9-2.9.3-1.2-2.7-2.7-1.2.3-2.9L2 12l1.9-2.2-.3-2.9 2.7-1.2 1.2-2.7 2.9.3L12 2.2z"
+          fill={`url(#${gradId})`}
+          stroke={`url(#${gradId})`}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M9.6 12.4l1.9 1.9 3.4-3.7"
+          stroke="#FFFFFF"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function BookmarkButton({ saved, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={saved ? "Remove from saved" : "Save"}
+      aria-pressed={saved}
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+        saved
+          ? "border-brand-secondary bg-brand-soft text-brand-primary"
+          : "border-brand-primary/15 text-brand-primary/50 hover:border-brand-secondary hover:bg-brand-soft/60 hover:text-brand-primary"
+      }`}
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill={saved ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+      </svg>
+    </button>
+  );
+}
+
+function OfferCard({ offer, saved, onToggleSave, onApply }) {
+  const isOpen = offer.status === "open";
+
+  return (
+    <div className="flex w-80 shrink-0 flex-col rounded-2xl border border-brand-primary/10 bg-white p-3 shadow-sm transition-shadow hover:shadow-md">
+      {/* Banner placeholder + status chip */}
+      <div className="relative h-24 w-full overflow-hidden rounded-xl bg-[#D6D6D8]">
+        <span
+          className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
+            isOpen ? "bg-emerald-500 text-white" : "bg-brand-primary text-white"
+          }`}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-white/90" aria-hidden="true" />
+          {isOpen ? "Open" : "Closed"}
+        </span>
+      </div>
+
+      {/* Overlapping avatar + info */}
+      <div className="px-1">
+        <div className="-mt-7 ml-3 h-14 w-14 rounded-full border-2 border-white bg-[#D6D6D8]" />
+
+        <div className="mt-2 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="body truncate font-medium text-brand-primary">{offer.name}</h3>
             <p className="caption text-brand-primary/60">{offer.location}</p>
           </div>
+          <BookmarkButton saved={saved} onClick={() => onToggleSave?.(offer.id)} />
         </div>
-        <span
-          className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
-            offer.status === "open" ? "bg-emerald-500" : "bg-brand-primary"
-          }`}
-          aria-hidden="true"
-        />
-      </div>
 
-      {/* Details */}
-      <div className="mt-4 space-y-2.5">
-        <div className="flex items-center gap-2.5">
-          <span className="h-4 w-4 shrink-0 rounded bg-brand-primary/35" />
-          <span className="body-sm text-brand-primary">{offer.estate}</span>
+        {/* Estate */}
+        <p className="caption mt-2 flex items-center gap-1.5 text-brand-primary/70">
+          <span aria-hidden="true">📍</span>
+          {offer.estate}
+        </p>
+
+        {/* Stats row: pay · date */}
+        <div className="mt-3 grid grid-cols-2 gap-1 text-center">
+          <div>
+            <p className="caption font-medium text-brand-primary">{offer.pay}</p>
+            <p className="caption text-brand-primary/50">Pay</p>
+          </div>
+          <div>
+            <p className="caption font-medium text-brand-primary">{offer.date || "—"}</p>
+            <p className="caption text-brand-primary/50">Date</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2.5">
-          <span className="h-4 w-4 shrink-0 rounded bg-brand-primary/35" />
-          <span className="body-sm font-medium text-brand-primary">{offer.pay}</span>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span className="h-4 w-4 shrink-0 rounded bg-brand-primary/35" />
-          <span className="body-sm text-brand-primary">
-            {offer.type}
-            {offer.date && (
-              <span className="ml-1.5 text-[11px] text-brand-primary/60">{offer.date}</span>
-            )}
+
+        {/* Pills: job type + cadence */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="inline-block rounded-full bg-brand-soft px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-brand-primary">
+            {offer.jobType}
+          </span>
+          <span className="inline-block rounded-full border border-brand-primary/20 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-brand-primary/80">
+            {offer.cadence}
           </span>
         </div>
-      </div>
 
-      {/* Footer */}
-      <div className="mt-4 flex items-center justify-between">
-        <button
-          type="button"
-          className="caption flex items-center gap-1 text-brand-primary/60 transition-colors hover:text-brand-primary"
-        >
-          <span aria-hidden="true">⌄</span> More Details
-        </button>
-        <button
-          type="button"
-          className={`caption rounded-full px-5 py-1.5 font-medium transition-colors ${offer.actionStyle}`}
-        >
-          {offer.action}
-        </button>
+        {/* Footer */}
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            className="caption flex items-center gap-1 text-brand-primary/60 transition-colors hover:text-brand-primary"
+          >
+            <span aria-hidden="true">⌄</span> More Details
+          </button>
+          {isOpen ? (
+            <button
+              type="button"
+              onClick={() => onApply?.(offer)}
+              className="caption rounded-full bg-[#0B6E3F] px-5 py-1.5 font-medium text-white transition-colors hover:bg-[#095A33]"
+            >
+              Apply
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="caption cursor-not-allowed rounded-full bg-brand-primary px-5 py-1.5 font-medium text-white opacity-80"
+            >
+              Closed
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function GreyBookingCard({ booking }) {
+function StarBookingCard({ booking, saved, onToggleSave }) {
   return (
-    <div className="w-80 shrink-0 rounded-2xl bg-[#D6D6D8] p-3.5">
-      {/* Top row */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-brand-primary/40 to-brand-secondary/50" />
+    <div className="flex flex-col rounded-2xl border border-brand-primary/10 bg-white p-3 shadow-sm transition-shadow hover:shadow-md">
+      {/* Banner placeholder */}
+      <div className="h-28 w-full rounded-xl bg-[#D6D6D8]" />
+
+      {/* Overlapping avatar + info */}
+      <div className="px-1">
+        <div className="-mt-7 ml-3 h-14 w-14 rounded-full border-2 border-white bg-[#D6D6D8]" />
+
+        <div className="mt-2 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="body truncate font-medium text-brand-primary">{booking.name}</h3>
+            <p className="caption flex items-center gap-1 text-brand-primary/60">
+              Verified
+              {booking.verified && <VerifiedBadge />}
+            </p>
+          </div>
+          <BookmarkButton saved={saved} onClick={() => onToggleSave?.(booking.id)} />
+        </div>
+
+        {/* Stats row: rating · jobs · price */}
+        <div className="mt-3 grid grid-cols-3 gap-1 text-center">
           <div>
-            <p className="caption font-semibold text-brand-primary">{booking.name}</p>
-            <p className="text-[10px] text-brand-primary/65">{booking.location}</p>
+            <p className="caption flex items-center justify-center gap-1 font-medium text-brand-primary">
+              <span className="text-amber-400" aria-hidden="true">
+                ★
+              </span>
+              {booking.rating}
+            </p>
+            <p className="caption text-brand-primary/50">Rating</p>
+          </div>
+          <div>
+            <p className="caption font-medium text-brand-primary">{booking.jobs}</p>
+            <p className="caption text-brand-primary/50">Jobs</p>
+          </div>
+          <div>
+            <p className="caption font-medium text-brand-primary">{booking.price}</p>
+            <p className="caption text-brand-primary/50">Price</p>
           </div>
         </div>
-        <span className="text-[10px] text-brand-primary/60">{booking.date}</span>
-      </div>
 
-      {/* Details */}
-      <div className="mt-3 space-y-1.5">
-        <div className="flex items-center gap-2">
-          <span className="h-3.5 w-3.5 shrink-0 rounded bg-brand-primary/35" />
-          <span className="caption text-brand-primary">{booking.estate}</span>
+        {/* Pills: job type + cadence */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="inline-block rounded-full bg-brand-soft px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-brand-primary">
+            {booking.type}
+          </span>
+          <span className="inline-block rounded-full border border-brand-primary/20 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-brand-primary/80">
+            {booking.cadence}
+          </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3.5 w-3.5 shrink-0 rounded bg-brand-primary/35" />
-          <span className="caption text-brand-primary">{booking.service}</span>
-        </div>
-      </div>
 
-      <p className="mt-1 text-right text-[10px] text-brand-primary/60">{booking.time}</p>
+        <button
+          type="button"
+          className="caption mt-4 w-full rounded-full bg-brand-primary py-2 font-heading font-medium text-white transition-colors hover:bg-brand-primary/90"
+        >
+          Get in Touch
+        </button>
+      </div>
     </div>
   );
 }
@@ -174,6 +295,32 @@ function PromoAppStoreBadges() {
 }
 
 export default function ChenesaStarDashboard() {
+  const [savedOffers, setSavedOffers] = useState(() => new Set());
+  const [savedBookings, setSavedBookings] = useState(() => new Set());
+
+  const toggleOffer = (id) => {
+    setSavedOffers((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleBooking = (id) => {
+    setSavedBookings((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleApply = (offer) => {
+    // TODO: submit application to customer's offer
+    console.log("Apply to offer", offer.id);
+  };
+
   return (
     <div className="mx-auto max-w-6xl pb-10">
       {/* ── Book a service (offers) ── */}
@@ -182,7 +329,13 @@ export default function ChenesaStarDashboard() {
 
         <div className="mt-5 flex gap-4 overflow-x-auto pb-2">
           {SERVICE_CARDS.map((offer) => (
-            <ServiceOfferCard key={offer.id} offer={offer} />
+            <OfferCard
+              key={offer.id}
+              offer={offer}
+              saved={savedOffers.has(offer.id)}
+              onToggleSave={toggleOffer}
+              onApply={handleApply}
+            />
           ))}
         </div>
       </section>
@@ -194,9 +347,14 @@ export default function ChenesaStarDashboard() {
           you have {UPCOMING_BOOKINGS.length} upcoming bookings
         </p>
 
-        <div className="mt-4 flex gap-4 overflow-x-auto pb-2">
+        <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {UPCOMING_BOOKINGS.map((booking) => (
-            <GreyBookingCard key={booking.id} booking={booking} />
+            <StarBookingCard
+              key={booking.id}
+              booking={booking}
+              saved={savedBookings.has(booking.id)}
+              onToggleSave={toggleBooking}
+            />
           ))}
         </div>
       </section>
@@ -208,9 +366,14 @@ export default function ChenesaStarDashboard() {
           you completed {PAST_BOOKINGS.length} bookings
         </p>
 
-        <div className="mt-4 flex gap-4 overflow-x-auto pb-2">
+        <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PAST_BOOKINGS.map((booking) => (
-            <GreyBookingCard key={booking.id} booking={booking} />
+            <StarBookingCard
+              key={booking.id}
+              booking={booking}
+              saved={savedBookings.has(booking.id)}
+              onToggleSave={toggleBooking}
+            />
           ))}
         </div>
       </section>

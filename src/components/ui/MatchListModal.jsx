@@ -1,7 +1,9 @@
 import { useEffect } from "react";
-import { CHENESASTARS } from "../../data/chenesaStars";
+import { CHENESASTARS as STARS_IMPORT } from "../../data/chenesaStars";
 
-export default function MatchListModal({ service, offerAmount, onClose, onSelect }) {
+const STARS = Array.isArray(STARS_IMPORT) ? STARS_IMPORT : [];
+
+export default function MatchListModal({ service, offerAmount = 0, onClose, onSelect }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -13,7 +15,10 @@ export default function MatchListModal({ service, offerAmount, onClose, onSelect
     };
   }, [onClose]);
 
-  const matches = CHENESASTARS.filter((s) => s.services.includes(service.id));
+  const serviceLabel = service?.label?.replace("\n", " ") ?? "Service";
+  const matches = STARS.filter(
+    (s) => Array.isArray(s.services) && service?.id && s.services.includes(service.id)
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -30,14 +35,13 @@ export default function MatchListModal({ service, offerAmount, onClose, onSelect
         aria-labelledby="match-modal-title"
         className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-7"
       >
-        {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="match-modal-title" className="h4">
               Choose your ChenesaStar
             </h2>
             <p className="caption mt-1 text-brand-primary/60">
-              {service.label.replace("\n", " ")} · {matches.length} available near you
+              {serviceLabel} · {matches.length} available near you
             </p>
           </div>
           <button
@@ -52,32 +56,28 @@ export default function MatchListModal({ service, offerAmount, onClose, onSelect
           </button>
         </div>
 
-        {/* Accepted offer pill */}
         <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-soft px-3.5 py-1.5">
-          <span className="caption font-medium text-brand-primary">
-            Your offer:
-          </span>
+          <span className="caption font-medium text-brand-primary">Your offer:</span>
           <span className="body-sm font-semibold text-brand-primary">${offerAmount}</span>
           <span className="caption text-brand-secondary">· ChenesaStars below accept it</span>
         </div>
 
-        {/* List */}
         <div className="mt-4 space-y-3">
           {matches.map((star) => (
             <button
               key={star.id}
               type="button"
-              onClick={() => onSelect(star)}
+              onClick={() => onSelect?.(star)}
               className="flex w-full items-center gap-3 rounded-2xl border border-brand-primary/10 bg-white p-3.5 text-left transition-all hover:border-brand-secondary hover:shadow-sm"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-sm font-semibold text-brand-primary">
-                {star.initials}
+                {star.initials || "★"}
               </span>
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <p className="body-sm font-semibold text-brand-primary">{star.name}</p>
-                  {star.badges.map((b) => (
+                  {(star.badges || []).map((b) => (
                     <span
                       key={b}
                       className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-medium text-brand-primary"

@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import ChenesaLogo from "../ChenesaLogo";
+import { useUser } from "../../context/UserContext";
 
 const STAR_NAV = [
   { label: "Home", to: "/chesastar-dashboard", end: true, emoji: "🏠" },
@@ -19,6 +20,8 @@ const FILTERS = [
 ];
 
 export default function ChenesaStarLayout() {
+  const { avatarUrl } = useUser();
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F7F8F9]">
       {/* ── Top cloud header with filters ── */}
@@ -38,7 +41,7 @@ export default function ChenesaStarLayout() {
         <div className="absolute inset-0 bg-gradient-to-r from-brand-primary/40 via-transparent to-brand-primary/30 backdrop-blur-xl" />
 
         <div className="relative z-10">
-          <ChenesaLogo variant={2} className="h-9 w-auto" />
+          <ChenesaLogo variant={2} className="h-12 w-auto" />
         </div>
 
         <div className="relative z-10 hidden items-center gap-3 md:flex">
@@ -57,13 +60,17 @@ export default function ChenesaStarLayout() {
         </div>
 
         <div className="relative z-10">
-          <button
-            type="button"
+          <Link
+            to="/chesastar-dashboard/profile"
             aria-label="Account profile"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-secondary font-heading text-base font-semibold text-white transition-opacity hover:opacity-90"
+            className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-brand-secondary font-heading text-base font-semibold text-white transition-opacity hover:opacity-90"
           >
-            DE
-          </button>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
+            ) : (
+              "DE"
+            )}
+          </Link>
         </div>
       </header>
 

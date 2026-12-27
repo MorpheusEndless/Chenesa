@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import MapView from "./MapView";
 
 function DetailRow({ label, value }) {
   return (
@@ -18,22 +19,47 @@ export default function MatchRevealModal({
   values = {},
   onClose,
   onMessage,
+  onCancel,
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [mapFull, setMapFull] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const cancelTimer = useRef(null);
 
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        if (mapFull) setMapFull(false);
+        else onClose();
+      }
+    };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      if (cancelTimer.current) clearTimeout(cancelTimer.current);
     };
-  }, [onClose]);
+  }, [onClose, mapFull]);
 
+  // Guard: never crash if star/onClose isn't provided
+  if (!star || !onClose) return null;
+
+  const serviceLabel = service?.label?.replace("\n", " ") ?? "Service";
   const address = values?.address || values?.pickup || "—";
   const notes = values?.notes || "—";
+
+  const handleCancelClick = () => {
+    if (!confirmCancel) {
+      setConfirmCancel(true);
+      if (cancelTimer.current) clearTimeout(cancelTimer.current);
+      cancelTimer.current = setTimeout(() => setConfirmCancel(false), 3500);
+      return;
+    }
+    if (cancelTimer.current) clearTimeout(cancelTimer.current);
+    onCancel?.();
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -48,71 +74,75 @@ export default function MatchRevealModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="reveal-modal-title"
-        className="relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
+        className={
+          mapFull
+            ? "relative z-10 flex h-full w-full flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+            : "relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
+        }
       >
-        {/* ── Map ── */}
-        <div className="relative h-56 w-full overflow-hidden bg-[#EAF6F4] sm:h-64">
-          <svg viewBox="0 0 400 180" className="h-full w-full" aria-hidden="true">
-            <defs>
-              <pattern id="map-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                <path
-                  d="M 24 0 L 0 0 0 24"
-                  fill="none"
-                  stroke="#102A43"
-                  strokeOpacity="0.06"
-                  strokeWidth="1"
-                />
-              </pattern>
-            </defs>
-            <rect width="400" height="180" fill="url(#map-grid)" />
-            {/* Road */}
-            <path
-              d="M30 140 C 90 40, 160 170, 220 100 S 340 50, 372 110"
-              fill="none"
-              stroke="#102A43"
-              strokeOpacity="0.15"
-              strokeWidth="10"
-              strokeLinecap="round"
-            />
-            <path
-              d="M30 140 C 90 40, 160 170, 220 100 S 340 50, 372 110"
-              fill="none"
-              stroke="#102A43"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            {/* Pickup */}
-            <circle cx="30" cy="140" r="7" fill="#00B8A9" stroke="#fff" strokeWidth="2" />
-            {/* Destination */}
-            <circle cx="372" cy="110" r="7" fill="#102A43" stroke="#fff" strokeWidth="2" />
-            {/* ChenesaStar current position */}
-            <circle cx="220" cy="100" r="10" fill="#00B8A9" opacity="0.25" />
-            <circle cx="220" cy="100" r="5" fill="#00B8A9" stroke="#fff" strokeWidth="2" />
-          </svg>
+        {/* ── Google-style map ── */}
+        <div
+          className={`relative w-full overflow-hidden bg-[#EFEDE8] ${
+            mapFull ? "flex-1" : "h-56 sm:h-64"
+          }`}
+        >
+          <MapView className="h-full w-full" />
 
-          {/* ETA chip */}
-          <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-white/90 px-3.5 py-1.5 shadow-sm backdrop-blur">
+          {/* ETA chip — top-left */}
+          <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-white/95 px-3.5 py-1.5 shadow-md backdrop-blur">
             <span className="h-2 w-2 rounded-full bg-brand-secondary" />
             <span className="caption font-medium text-brand-primary">
-              Arrives in {star.etaMin} min · {star.distanceKm} km away
+              Arrives in {star.etaMin ?? "—"} min · {star.distanceKm ?? "—"} km away
             </span>
           </div>
 
-          {/* Close */}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-brand-primary shadow-sm backdrop-blur transition-colors hover:bg-white"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
+          {/* Top-right: expand toggle + close */}
+          <div className="absolute right-4 top-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMapFull((v) => !v)}
+              aria-label={mapFull ? "Collapse map" : "Expand map to full screen"}
+              aria-pressed={mapFull}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-brand-primary shadow-md transition-colors hover:bg-brand-soft"
+            >
+              {mapFull ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="4 14 10 14 10 20" />
+                  <polyline points="20 10 14 10 14 4" />
+                  <line x1="14" y1="10" x2="21" y2="3" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-brand-primary shadow-md transition-colors hover:bg-brand-soft"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        {/* ── Slide bar (bottom sheet) ── */}
-        <div className="relative -mt-6 rounded-t-3xl bg-white px-5 pb-5 pt-2 shadow-[0_-8px_24px_rgba(16,42,67,0.08)]">
+        {/* ── Slide bar ── */}
+        <div
+          className={
+            mapFull
+              ? "absolute bottom-0 left-1/2 z-10 max-h-[75%] w-full max-w-2xl -translate-x-1/2 overflow-y-auto rounded-t-3xl bg-white px-5 pb-5 pt-2 shadow-[0_-8px_24px_rgba(16,42,67,0.18)]"
+              : "relative -mt-6 rounded-t-3xl bg-white px-5 pb-5 pt-2 shadow-[0_-8px_24px_rgba(16,42,67,0.08)]"
+          }
+        >
           {/* Handle */}
           <button
             type="button"
@@ -129,7 +159,7 @@ export default function MatchRevealModal({
           {/* Compact row */}
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-sm font-semibold text-brand-primary">
-              {star.initials}
+              {star.initials || "★"}
             </span>
             <div className="min-w-0 flex-1">
               <h2 id="reveal-modal-title" className="body font-semibold text-brand-primary">
@@ -137,7 +167,7 @@ export default function MatchRevealModal({
               </h2>
               <p className="caption flex items-center gap-1 text-brand-primary/60">
                 <span className="text-amber-400" aria-hidden="true">★</span>
-                {star.rating} · {star.jobs} jobs · {service.label.replace("\n", " ")}
+                {star.rating} · {star.jobs} jobs · {serviceLabel}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -176,7 +206,7 @@ export default function MatchRevealModal({
                 <DetailRow label="Name" value={star.name} />
                 <DetailRow label="Rating" value={`★ ${star.rating} · ${star.jobs} jobs`} />
                 <DetailRow label="Phone" value={star.phone} />
-                <DetailRow label="Service" value={service.label.replace("\n", " ")} />
+                <DetailRow label="Service" value={serviceLabel} />
                 <DetailRow label="Agreed price" value={`$${offerAmount}`} />
                 <p className="caption mt-2 border-t border-brand-primary/10 pt-2 text-brand-primary/60">
                   {star.bio}
@@ -197,14 +227,25 @@ export default function MatchRevealModal({
             </div>
           </div>
 
-          {/* Done */}
-          <div className="mt-4 flex justify-center">
+          {/* Bottom actions */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="body rounded-full px-8 py-2 font-heading text-sm font-medium text-brand-primary/70 transition-colors hover:text-brand-primary"
+              className="body rounded-full bg-brand-primary px-8 py-2.5 font-heading text-sm font-medium text-white transition-colors hover:bg-brand-primary/90"
             >
               Done
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelClick}
+              className={
+                confirmCancel
+                  ? "body rounded-full bg-red-600 px-6 py-2.5 font-heading text-sm font-medium text-white transition-colors hover:bg-red-700"
+                  : "body rounded-full border border-red-500/30 px-6 py-2.5 font-heading text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+              }
+            >
+              {confirmCancel ? "Confirm Cancel?" : "Cancel Booking"}
             </button>
           </div>
         </div>
